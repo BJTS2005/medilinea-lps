@@ -1,0 +1,167 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<featureModel>
+	<properties/>
+	<struct>
+		<and abstract="true" mandatory="true" name="MediLinea">
+			<description>Línea de productos para la gestión de clínicas y consultorios médicos.</description>
+			<feature mandatory="true" name="Pacientes">
+				<description>Registro de pacientes con cédula, datos de contacto y antecedentes.</description>
+			</feature>
+			<and mandatory="true" name="Agenda">
+				<description>Agendamiento, reprogramación y cancelación de citas por médico y horario.</description>
+				<feature name="AutoAgendamiento">
+					<description>El paciente reserva su cita por su cuenta desde el portal o la app.</description>
+				</feature>
+			</and>
+			<and mandatory="true" name="HistoriaClinica">
+				<description>Historia clínica electrónica con motivo de consulta, examen físico y plan.</description>
+				<feature mandatory="true" name="DiagnosticoCIE10">
+					<description>Registro de diagnósticos con códigos CIE-10.</description>
+				</feature>
+				<feature name="RecetaElectronica">
+					<description>Receta en PDF firmada por el médico y enviada al paciente.</description>
+				</feature>
+				<or abstract="true" name="ModulosClinicos">
+					<description>Módulos propios de algunas especialidades.</description>
+					<feature name="Odontologia">
+						<description>Odontograma y plan de tratamiento dental.</description>
+					</feature>
+					<feature name="Pediatria">
+						<description>Curvas de crecimiento y control de vacunas.</description>
+					</feature>
+					<feature name="Laboratorio">
+						<description>Órdenes de exámenes, ingreso y publicación de resultados.</description>
+					</feature>
+				</or>
+			</and>
+			<and mandatory="true" name="Facturacion">
+				<description>Facturación electrónica con autorización del SRI.</description>
+				<feature name="CobroAseguradoras">
+					<description>Copagos, autorizaciones y reclamos a aseguradoras privadas.</description>
+				</feature>
+				<alt name="PagosEnLinea">
+					<description>Cobro con tarjeta a través de una pasarela de pagos.</description>
+					<feature name="PayPhone">
+						<description>Pasarela de pagos PayPhone.</description>
+					</feature>
+					<feature name="Kushki">
+						<description>Pasarela de pagos Kushki.</description>
+					</feature>
+				</alt>
+			</and>
+			<or mandatory="true" name="Notificaciones">
+				<description>Motor de recordatorios y avisos al paciente (plantillas y cola de envío).</description>
+				<feature name="Email">
+					<description>Envío por correo electrónico.</description>
+				</feature>
+				<feature name="SMS">
+					<description>Envío por mensaje de texto.</description>
+				</feature>
+				<feature name="WhatsApp">
+					<description>Envío por WhatsApp Business (Cloud API).</description>
+				</feature>
+			</or>
+			<alt name="Telemedicina">
+				<description>Consultas por videollamada.</description>
+				<feature name="Jitsi">
+					<description>Video con Jitsi Meet autoalojado.</description>
+				</feature>
+				<feature name="ZoomSDK">
+					<description>Video con Zoom Video SDK (servicio en la nube).</description>
+				</feature>
+			</alt>
+			<or abstract="true" name="CanalesPaciente">
+				<description>Canales propios para el paciente.</description>
+				<feature name="PortalWeb">
+					<description>Portal web del paciente.</description>
+				</feature>
+				<feature name="AppMovil">
+					<description>Aplicación móvil del paciente.</description>
+				</feature>
+			</or>
+			<and abstract="true" mandatory="true" name="Seguridad">
+				<description>Funciones de seguridad.</description>
+				<feature mandatory="true" name="LoginRoles">
+					<description>Inicio de sesión y permisos por rol (médico, recepción, administración).</description>
+				</feature>
+				<feature name="DobleFactor">
+					<description>Segundo factor de autenticación con código temporal (TOTP).</description>
+				</feature>
+				<feature name="Auditoria">
+					<description>Bitácora de accesos y cambios en historia clínica y facturas.</description>
+				</feature>
+			</and>
+			<and mandatory="true" name="Reportes">
+				<description>Reportes básicos de citas, atenciones y facturación.</description>
+				<feature name="DashboardGerencial">
+					<description>Tablero con indicadores por médico y por sede.</description>
+				</feature>
+			</and>
+			<feature name="Multisede">
+				<description>Varias sedes con agenda, caja e indicadores por sede.</description>
+			</feature>
+			<alt abstract="true" mandatory="true" name="Despliegue">
+				<description>Forma de instalación del producto.</description>
+				<feature name="NubeMultiTenant">
+					<description>SaaS compartido en el que cada clínica es un tenant.</description>
+				</feature>
+				<feature name="OnPremise">
+					<description>Instalación en el servidor propio de la clínica.</description>
+				</feature>
+			</alt>
+		</and>
+	</struct>
+	<constraints>
+		<rule>
+			<description>R1. En la consulta virtual no hay caja ni recepción, así que el paciente paga en línea antes de entrar a la videollamada.</description>
+			<imp>
+				<var>Telemedicina</var>
+				<var>PagosEnLinea</var>
+			</imp>
+		</rule>
+		<rule>
+			<description>R2. No se puede entregar una receta en papel, por eso se envía en PDF firmado.</description>
+			<imp>
+				<var>Telemedicina</var>
+				<var>RecetaElectronica</var>
+			</imp>
+		</rule>
+		<rule>
+			<description>R3. Para agendar por su cuenta, el paciente necesita un portal web o una app.</description>
+			<imp>
+				<var>AutoAgendamiento</var>
+				<var>CanalesPaciente</var>
+			</imp>
+		</rule>
+		<rule>
+			<description>R4. La aseguradora revisa cada reclamo y sin una bitácora no se puede demostrar quién registró la atención.</description>
+			<imp>
+				<var>CobroAseguradoras</var>
+				<var>Auditoria</var>
+			</imp>
+		</rule>
+		<rule>
+			<description>R5. En la nube el sistema está expuesto a internet y guarda datos de salud de varias clínicas.</description>
+			<imp>
+				<var>NubeMultiTenant</var>
+				<var>DobleFactor</var>
+			</imp>
+		</rule>
+		<rule>
+			<description>R6. Quien instala el sistema en su servidor no quiere que los datos salgan de su red, y Zoom procesa el video en sus servidores.</description>
+			<imp>
+				<var>OnPremise</var>
+				<not>
+					<var>ZoomSDK</var>
+				</not>
+			</imp>
+		</rule>
+		<rule>
+			<description>R7. Con varias sedes lo que se busca es compararlas, y sin el tablero el producto queda incompleto.</description>
+			<imp>
+				<var>Multisede</var>
+				<var>DashboardGerencial</var>
+			</imp>
+		</rule>
+	</constraints>
+</featureModel>
